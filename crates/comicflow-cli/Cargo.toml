@@ -1,0 +1,15 @@
+[package]
+name = "comicflow-cli"
+description = "ComicFlow headless self-test and diagnostics"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[[bin]]
+name = "comicflow-cli"
+path = "src/main.rs"
+
+[dependencies]
+comicflow-core = { path = "../comicflow-core" }

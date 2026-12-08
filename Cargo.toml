@@ -1,0 +1,38 @@
+[workspace]
+members = [
+    "crates/comicflow-core",
+    "crates/comicflow-app",
+    "crates/comicflow-cli",
+]
+resolver = "2"
+
+[workspace.package]
+version = "1.1.8"
+edition = "2024"
+rust-version = "1.98"
+license = "MIT"
+authors = ["ComicFlow"]
+
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
+# Local fork of egui-wgpu 0.37: expose HDR surface color spaces so the viewer
+# can present scRGB on HDR displays.
+[patch.crates-io]
+egui-wgpu = { path = "vendor/egui-wgpu" }
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+# Decode workers wrap untrusted third-party decoders in catch_unwind. With
+# `abort` a single malformed page would terminate the whole viewer before the
+# worker can report an error for that page.
+panic = "unwind"
+strip = true
+
+[profile.dev.package."*"]
+opt-level = 2

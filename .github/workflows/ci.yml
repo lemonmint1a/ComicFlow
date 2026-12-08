@@ -1,0 +1,111 @@
+name: CI
+
+# Manual-only: Windows runner minutes are limited on the free plan. Run the
+# same checks locally before a release:
+#   cargo fmt --all -- --check
+#   cargo clippy --workspace --all-targets --locked -- -D warnings
+#   cargo test --workspace --locked
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Superseded pushes/PR updates should not keep burning Windows runner minutes.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Windows tests
+    runs-on: windows-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Install NASM
+        run: choco install nasm --no-progress -y
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Verify toolchain
+        run: |
+          rustc --version
+          cargo --version
+          nasm -v
+
+      - name: Format
+        run: cargo fmt --all -- --check
+
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+
+      - name: Clippy (dev tools)
+        run: cargo clippy -p comicflow-app --features dev-tools --all-targets --locked -- -D warnings
+
+      - name: Test
+        run: cargo test --workspace --locked
+
+      - name: Security audit
+        run: |
+          cargo install cargo-audit --locked
+          cargo audit
+
+  release:
+    name: Windows release build
+    runs-on: windows-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Install NASM
+        run: choco install nasm --no-progress -y
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Build release
+        run: cargo build --release --workspace --locked
+
+      - name: Version smoke
+        run: |
+          $expected = (Select-String -LiteralPath Cargo.toml -Pattern '^version = "([^"]+)"').Matches[0].Groups[1].Value
+          $actual = & .\target\release\comicflow.exe --version
+          if ($actual -notmatch [regex]::Escape("ComicFlow $expected")) {
+              throw "version mismatch: '$actual' (expected ComicFlow $expected)"
+          }
+          $actual
+
+  msrv:
+    name: MSRV check (1.98)
+    runs-on: windows-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Install NASM
+        run: choco install nasm --no-progress -y
+
+      - name: Install Rust 1.98
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: 1.98.0
+
+      - name: Check workspace
+        run: cargo +1.98.0 check --workspace --locked

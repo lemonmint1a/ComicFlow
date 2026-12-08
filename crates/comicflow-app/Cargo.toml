@@ -1,0 +1,52 @@
+[package]
+name = "comicflow-app"
+description = "ComicFlow desktop application (winit + wgpu + egui)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[features]
+default = ["full"]
+full = ["comicflow-core/default"]
+# Diagnostic/automation flags (screenshots, perf/soak reports, stress runs and
+# file-producing test switches). Kept out of the shipping release binary; CI
+# and tooling build with `--features dev-tools`.
+dev-tools = []
+
+[[bin]]
+name = "comicflow"
+path = "src/main.rs"
+
+[dependencies]
+comicflow-core = { path = "../comicflow-core", default-features = false }
+blake3 = "1"
+bytemuck = "1"
+eframe = { version = "0.37", default-features = false, features = ["wgpu", "default_fonts"] }
+half = "2"
+image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
+memmap2 = "0.9"
+mimalloc = { version = "0.1", features = ["extended"] }
+raw-window-handle = "0.6"
+rfd = "0.18"
+tracing = { workspace = true }
+tracing-subscriber = { workspace = true }
+
+[target.'cfg(windows)'.dependencies]
+winreg = "0.56"
+windows = { version = "0.62", features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Dwm",
+    "Win32_Graphics_Gdi",
+    "Win32_System_LibraryLoader",
+    "Win32_System_ProcessStatus",
+    "Win32_System_SystemInformation",
+    "Win32_System_Threading",
+    "Win32_UI_HiDpi",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+] }
+
+[build-dependencies]
+winres = "0.1"

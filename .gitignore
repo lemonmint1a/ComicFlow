@@ -1,0 +1,24 @@
+# Rust
+/target
+**/*.rs.bk
+*.pdb
+*.dSYM
+
+# Measurement / local output
+memory-*.json
+*.log
+/dist/
+
+# Local development notes (kept on the build machine, not in the 1.0 repo)
+/docs/
+
+# Agent tooling (local skill data, not part of the app)
+.opencode/
+/repomix*.xml
+/repomix.ps1
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
